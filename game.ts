@@ -1,3 +1,34 @@
+// NETWORKING STUFF
+const realm_url = "https://macandcheese.zulipchat.com";
+const current_stream = "LynRummy (engineering)";
+const current_topic = "Event testing";
+const email = "apoorvas-angry-cat-bot@macandcheese.zulipchat.com";
+const api_key = "2sm80NcAo0VmYUdBfwtOwx4J366C1k1s";
+
+class ZulipClient {
+    static async send_event(game_event: GameEvent) {
+        const body = new URLSearchParams({
+            type: "stream",
+            to: current_stream,
+            topic: current_topic,
+            content: JSON.stringify(game_event),
+        });
+
+        const credentials = btoa(`${email}:${api_key}`);
+        const response = await fetch(`${realm_url}/api/v1/messages`, {
+            method: "POST",
+            headers: {
+                Authorization: `Basic ${credentials}`,
+                "Content-Type": "application/x-www-form-urlencoded",
+            },
+            body: body.toString(),
+        });
+
+        const data = await response.json();
+    }
+}
+
+// ENUMS
 const enum CardValue {
     ACE = 1,
     TWO = 2,
@@ -1272,6 +1303,7 @@ class GameEventTrackerSingleton {
     }
 
     push_event(game_event: GameEvent) {
+        ZulipClient.send_event(game_event);
         if (!this.replay_in_progress) {
             this.game_events.push(game_event);
         }

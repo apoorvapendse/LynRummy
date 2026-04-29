@@ -32,12 +32,12 @@ const enum CardColor {
 }
 
 const enum CardStackType {
-    INCOMPLETE = "incomplete",
-    BOGUS = "bogus",
-    DUP = "dup",
-    SET = "set",
-    PURE_RUN = "pure run",
-    RED_BLACK_RUN = "red/black alternating",
+    X0 = "x0",
+    X1 = "x1",
+    X2 = "x2",
+    X3 = "x3",
+    X4 = "x4",
+    X5 = "x5",
 }
 
 enum HandCardState {
@@ -71,86 +71,66 @@ type BoardLocation = {
 };
 
 type BoardEvent = {
-    stacks_to_remove: CardStack[];
-    stacks_to_add: CardStack[];
+    _str: CardStack[];
+    _sta: CardStack[];
 };
 
-function is_pair_of_dups(card1: Card, card2: Card): boolean {
-    // In a two-deck game, two cards can be both be
-    // the Ace of Hearts, to use an example,
-    // but you can't put dups in a set.
+function _q7(card1: Card, card2: Card): boolean {
     return card1.value === card2.value && card1.suit === card2.suit;
 }
 
-function card_pair_stack_type(card1: Card, card2: Card): CardStackType {
-    // See if the pair is a promising start to a stack.
-    // Do not return INCOMPLETE here. It's obviously
-    // not complete in this context, and our caller will
-    // understand that.
-
-    if (is_pair_of_dups(card1, card2)) {
-        return CardStackType.DUP;
+function _q8(card1: Card, card2: Card): CardStackType {
+    if (_q7(card1, card2)) {
+        return CardStackType.X2;
     }
 
     if (card1.value === card2.value) {
-        return CardStackType.SET;
+        return CardStackType.X3;
     }
 
-    // Order is important for the successor check!
-    if (card2.value === successor(card1.value)) {
+    if (card2.value === _q3(card1.value)) {
         if (card1.suit === card2.suit) {
-            return CardStackType.PURE_RUN;
+            return CardStackType.X4;
         } else if (card1.color !== card2.color) {
-            return CardStackType.RED_BLACK_RUN;
+            return CardStackType.X5;
         }
     }
-    return CardStackType.BOGUS;
+    return CardStackType.X1;
 }
 
-function get_stack_type(cards: Card[]): CardStackType {
-    /*
-        THIS IS THE MOST IMPORTANT FUNCTION OF THE GAME.
-
-        This determines the whole logic of Lyn Rummy.
-
-        You have to have valid, complete stacks, and
-        sets can have no dups!
-    */
+function _q9(cards: Card[]): CardStackType {
     if (cards.length <= 1) {
-        return CardStackType.INCOMPLETE;
+        return CardStackType.X0;
     }
 
-    const provisional_stack_type = card_pair_stack_type(cards[0], cards[1]);
+    const _p = _q8(cards[0], cards[1]);
 
-    if (provisional_stack_type === CardStackType.BOGUS) {
-        return CardStackType.BOGUS;
+    if (_p === CardStackType.X1) {
+        return CardStackType.X1;
     }
 
-    if (provisional_stack_type === CardStackType.DUP) {
-        return CardStackType.DUP;
+    if (_p === CardStackType.X2) {
+        return CardStackType.X2;
     }
 
     if (cards.length === 2) {
-        return CardStackType.INCOMPLETE;
+        return CardStackType.X0;
     }
 
-    // Prevent dups within a provisional SET.
-    if (provisional_stack_type === CardStackType.SET) {
-        if (has_duplicate_cards(cards)) {
-            return CardStackType.DUP;
+    if (_p === CardStackType.X3) {
+        if (_q0(cards)) {
+            return CardStackType.X2;
         }
     }
 
-    // Prevent mixing up types of stacks.
-    if (!follows_consistent_pattern(cards, provisional_stack_type)) {
-        return CardStackType.BOGUS;
+    if (!_q1(cards, _p)) {
+        return CardStackType.X1;
     }
 
-    // HAPPY PATH! We have a stack that can stay on the board!
-    return provisional_stack_type;
+    return _p;
 }
 
-function value_str(val: CardValue): string {
+function _vs(val: CardValue): string {
     switch (val) {
         case CardValue.ACE:
             return "A";
@@ -181,7 +161,7 @@ function value_str(val: CardValue): string {
     }
 }
 
-function value_for(label: string): CardValue {
+function _vf(label: string): CardValue {
     if (label === "10") {
         throw new Error("use T for ten");
     }
@@ -217,11 +197,7 @@ function value_for(label: string): CardValue {
     throw new Error("Invalid label");
 }
 
-function successor(val: CardValue): CardValue {
-    // This is hopefully straightforward code.  Note
-    // K, A, 2 is a valid run in LynRummy, because
-    // KING has ACE as its successor and ACE has TWO
-    // as its successor.
+function _q3(val: CardValue): CardValue {
     switch (val) {
         case CardValue.ACE:
             return CardValue.TWO;
@@ -252,10 +228,7 @@ function successor(val: CardValue): CardValue {
     }
 }
 
-function suit_emoji_str(suit: Suit): string {
-    // The strange numbers here refer to the Unicode
-    // code points for the built-in emojis for the
-    // suits.
+function _ses(suit: Suit): string {
     switch (suit) {
         case Suit.CLUB:
             return "\u2663";
@@ -268,7 +241,7 @@ function suit_emoji_str(suit: Suit): string {
     }
 }
 
-function suit_str(suit: Suit): string {
+function _sst(suit: Suit): string {
     switch (suit) {
         case Suit.CLUB:
             return "C";
@@ -281,11 +254,11 @@ function suit_str(suit: Suit): string {
     }
 }
 
-function deck_str(origin_deck: OriginDeck): string {
-    return origin_deck.toString();
+function _ds(_od: OriginDeck): string {
+    return _od.toString();
 }
 
-function suit_for(label: string): Suit {
+function _sf(label: string): Suit {
     switch (label) {
         case "C":
             return Suit.CLUB;
@@ -310,14 +283,13 @@ function card_color(suit: Suit): CardColor {
     }
 }
 
-function card_color_str(color: CardColor): string {
+function _ccs(color: CardColor): string {
     return color == CardColor.RED ? "red" : "black";
 }
 
-// Do this the non-fancy way.
-const all_suits = [Suit.HEART, Suit.SPADE, Suit.DIAMOND, Suit.CLUB];
+const _a1 = [Suit.HEART, Suit.SPADE, Suit.DIAMOND, Suit.CLUB];
 
-const all_card_values = [
+const _a2 = [
     CardValue.ACE,
     CardValue.TWO,
     CardValue.THREE,
@@ -333,81 +305,77 @@ const all_card_values = [
     CardValue.KING,
 ];
 
-function get_sorted_cards_for_suit(
+function _q4(
     suit: Suit,
-    hand_cards: HandCard[],
+    _hcs: HandCard[],
 ): HandCard[] {
-    const suit_cards: HandCard[] = [];
-    for (const hand_card of hand_cards) {
-        if (hand_card.card.suit === suit) {
-            suit_cards.push(hand_card);
+    const _sc: HandCard[] = [];
+    for (const _hc of _hcs) {
+        if (_hc.card.suit === suit) {
+            _sc.push(_hc);
         }
     }
-    suit_cards.sort(
-        (hand_card1, hand_card2) =>
-            hand_card1.card.value - hand_card2.card.value,
+    _sc.sort(
+        (_hc1, _hc2) =>
+            _hc1.card.value - _hc2.card.value,
     );
-    return suit_cards;
+    return _sc;
 }
 
-function build_full_double_deck(): Card[] {
-    // Returns a shuffled deck of 2 packs of normal cards.
-
-    function suit_run(suit: Suit, origin_deck: OriginDeck) {
-        return all_card_values.map(
-            (card_value) => new Card(card_value, suit, origin_deck),
+function _q2(): Card[] {
+    function _sr(suit: Suit, _od: OriginDeck) {
+        return _a2.map(
+            (_cv) => new Card(_cv, suit, _od),
         );
     }
 
-    const all_runs1 = all_suits.map((suit) =>
-        suit_run(suit, OriginDeck.DECK_ONE),
+    const _ar1 = _a1.map((suit) =>
+        _sr(suit, OriginDeck.DECK_ONE),
     );
-    const all_runs2 = all_suits.map((suit) =>
-        suit_run(suit, OriginDeck.DECK_TWO),
+    const _ar2 = _a1.map((suit) =>
+        _sr(suit, OriginDeck.DECK_TWO),
     );
 
-    // 2 decks
-    const all_runs = [...all_runs1, ...all_runs2];
+    const _ar = [..._ar1, ..._ar2];
 
-    // Use the old-school idiom to flatten the array.
-    const all_cards = all_runs.reduce((acc, lst) => acc.concat(lst));
+    const _ac = _ar.reduce((acc, lst) => acc.concat(lst));
 
-    return shuffle(all_cards);
+    return _qw(_ac);
 }
 
 class Card {
     suit: Suit;
     value: CardValue;
     color: CardColor;
-    origin_deck: OriginDeck;
+    _od: OriginDeck;
 
-    constructor(value: CardValue, suit: Suit, origin_deck: OriginDeck) {
+    constructor(value: CardValue, suit: Suit, _od: OriginDeck) {
         this.value = value;
         this.suit = suit;
-        this.origin_deck = origin_deck;
+        this._od = _od;
         this.color = card_color(suit);
     }
 
     clone(): Card {
-        return new Card(this.value, this.suit, this.origin_deck);
+        return new Card(this.value, this.suit, this._od);
     }
 
     str(): string {
-        return value_str(this.value) + suit_emoji_str(this.suit);
+        return _vs(this.value) + _ses(this.suit);
     }
 
-    equals(other_card: Card): boolean {
+    equals(_oc: Card): boolean {
         return (
-            this.value === other_card.value &&
-            this.suit === other_card.suit &&
-            this.origin_deck === other_card.origin_deck
+            this.value === _oc.value &&
+            this.suit === _oc.suit &&
+            this._od === _oc._od
         );
     }
 
-    static from(label: string, origin_deck: OriginDeck): Card {
-        const value = value_for(label[0]);
-        const suit = suit_for(label[1]);
-        return new Card(value, suit, origin_deck);
+    static from(label: string, _od: OriginDeck): Card {
+        const value = _vf(label[0]);
+        const suit = _sf(label[1]);
+        return new Card(value, suit, _od);
     }
 }
 
@@ -446,10 +414,10 @@ class BoardCard {
         return this.card.str();
     }
 
-    static aged_from_prior_turn(board_card: BoardCard): BoardCard {
+    static aged_from_prior_turn(_bcd: BoardCard): BoardCard {
         return new BoardCard(
-            board_card.card,
-            BoardCard.aged_state(board_card.state),
+            _bcd.card,
+            BoardCard.aged_state(_bcd.state),
         );
     }
 
@@ -464,16 +432,16 @@ class BoardCard {
         return state;
     }
 
-    static pull_from_deck(label: string, origin_deck: OriginDeck): BoardCard {
-        const value = value_for(label[0]);
-        const suit = suit_for(label[1]);
-        const card = new Card(value, suit, origin_deck);
-        TheDeck.pull_card_from_deck(card);
+    static _pfd(label: string, _od: OriginDeck): BoardCard {
+        const value = _vf(label[0]);
+        const suit = _sf(label[1]);
+        const card = new Card(value, suit, _od);
+        TheDeck._pcfd(card);
         return new BoardCard(card, BoardCardState.FIRMLY_ON_BOARD);
     }
 
-    static from_hand_card(hand_card: HandCard): BoardCard {
-        return new BoardCard(hand_card.card, BoardCardState.FRESHLY_PLAYED);
+    static _fhc(_hc: HandCard): BoardCard {
+        return new BoardCard(_hc.card, BoardCardState.FRESHLY_PLAYED);
     }
 }
 
@@ -482,67 +450,64 @@ function locs_equal(loc1: BoardLocation, loc2: BoardLocation) {
 }
 
 class CardStack {
-    board_cards: BoardCard[]; // Order does matter here!
-    stack_type: CardStackType;
+    _bc: BoardCard[];
+    _sty: CardStackType;
     loc: BoardLocation;
 
-    constructor(board_cards: BoardCard[], loc: BoardLocation) {
-        this.board_cards = board_cards;
-        this.stack_type = this.get_stack_type();
+    constructor(_bc: BoardCard[], loc: BoardLocation) {
+        this._bc = _bc;
+        this._sty = this._q9();
         this.loc = loc;
     }
 
     clone(): CardStack {
-        const board_cards = this.board_cards.map((card) => card.clone());
-        return new CardStack(board_cards, this.loc);
+        const _bc = this._bc.map((card) => card.clone());
+        return new CardStack(_bc, this.loc);
     }
 
     get_cards(): Card[] {
-        return this.board_cards.map((board_card) => board_card.card);
+        return this._bc.map((_bcd) => _bcd.card);
     }
 
     size(): number {
-        return this.board_cards.length;
+        return this._bc.length;
     }
 
-    get_stack_type(): CardStackType {
-        // Use raw cards.
-        return get_stack_type(this.get_cards());
+    _q9(): CardStackType {
+        return _q9(this.get_cards());
     }
 
     str() {
-        return this.board_cards.map((board_card) => board_card.str()).join(",");
+        return this._bc.map((_bcd) => _bcd.str()).join(",");
     }
 
-    equals(other_stack: CardStack) {
-        // Cheat and compare strings.
+    equals(_os: CardStack) {
         return (
-            this.str() === other_stack.str() &&
-            locs_equal(this.loc, other_stack.loc)
+            this.str() === _os.str() &&
+            locs_equal(this.loc, _os.loc)
         );
     }
 
     incomplete(): boolean {
-        return this.stack_type === CardStackType.INCOMPLETE;
+        return this._sty === CardStackType.X0;
     }
 
     problematic(): boolean {
         return (
-            this.stack_type === CardStackType.BOGUS ||
-            this.stack_type === CardStackType.DUP
+            this._sty === CardStackType.X1 ||
+            this._sty === CardStackType.X2
         );
     }
 
     split(card_index: number): CardStack[] {
-        const card_stack = this;
-        const board_cards = card_stack.board_cards;
+        const _ck = this;
+        const _bc = _ck._bc;
 
-        // our caller already checks this
-        if (board_cards.length === 1) {
+        if (_bc.length === 1) {
             throw new Error("unexpected");
         }
 
-        if (card_index + 1 <= board_cards.length / 2) {
+        if (card_index + 1 <= _bc.length / 2) {
             return this.left_split(card_index + 1);
         } else {
             return this.right_split(card_index);
@@ -550,81 +515,81 @@ class CardStack {
     }
 
     left_split(left_count: number): CardStack[] {
-        const card_stack = this;
-        const board_cards = card_stack.board_cards;
+        const _ck = this;
+        const _bc = _ck._bc;
 
-        const left_board_cards = board_cards.slice(0, left_count);
-        const right_right_board_cards = board_cards.slice(left_count);
+        const _lbc = _bc.slice(0, left_count);
+        const _rbc = _bc.slice(left_count);
 
         const left_side_offset = -2;
         const right_side_offset = left_count * (CARD_WIDTH + 6) + 8;
 
         const left_loc = {
-            top: card_stack.loc.top - 4,
-            left: card_stack.loc.left + left_side_offset,
+            top: _ck.loc.top - 4,
+            left: _ck.loc.left + left_side_offset,
         };
 
         const right_loc = {
-            top: card_stack.loc.top,
-            left: card_stack.loc.left + right_side_offset,
+            top: _ck.loc.top,
+            left: _ck.loc.left + right_side_offset,
         };
 
         return [
-            new CardStack(left_board_cards, left_loc),
-            new CardStack(right_right_board_cards, right_loc),
+            new CardStack(_lbc, left_loc),
+            new CardStack(_rbc, right_loc),
         ];
     }
 
     right_split(left_count: number): CardStack[] {
-        const card_stack = this;
-        const board_cards = card_stack.board_cards;
+        const _ck = this;
+        const _bc = _ck._bc;
 
-        const left_board_cards = board_cards.slice(0, left_count);
-        const right_right_board_cards = board_cards.slice(left_count);
+        const _lbc = _bc.slice(0, left_count);
+        const _rbc = _bc.slice(left_count);
 
         const left_side_offset = -8;
         const right_side_offset = left_count * (CARD_WIDTH + 6) + 4;
 
         const left_loc = {
-            top: card_stack.loc.top,
-            left: card_stack.loc.left + left_side_offset,
+            top: _ck.loc.top,
+            left: _ck.loc.left + left_side_offset,
         };
 
         const right_loc = {
-            top: card_stack.loc.top - 4,
-            left: card_stack.loc.left + right_side_offset,
+            top: _ck.loc.top - 4,
+            left: _ck.loc.left + right_side_offset,
         };
 
         return [
-            new CardStack(left_board_cards, left_loc),
-            new CardStack(right_right_board_cards, right_loc),
+            new CardStack(_lbc, left_loc),
+            new CardStack(_rbc, right_loc),
         ];
     }
 
-    left_merge(other_stack: CardStack): CardStack | undefined {
+    left_merge(_os: CardStack): CardStack | undefined {
         const loc = {
-            left: this.loc.left - (CARD_WIDTH + 6) * other_stack.size(),
+            left: this.loc.left - (CARD_WIDTH + 6) * _os.size(),
             top: this.loc.top,
         };
 
-        return CardStack.maybe_merge(other_stack, this, loc);
+        return CardStack.maybe_merge(_os, this, loc);
     }
 
-    right_merge(other_stack: CardStack): CardStack | undefined {
+    right_merge(_os: CardStack): CardStack | undefined {
         const loc = {
             left: this.loc.left,
             top: this.loc.top,
         };
 
-        return CardStack.maybe_merge(this, other_stack, loc);
+        return CardStack.maybe_merge(this, _os, loc);
     }
 
-    static aged_from_prior_turn(card_stack: CardStack): CardStack {
-        const board_cards = card_stack.board_cards;
-        const new_board_cards = board_cards.map((board_card) => {
-            return BoardCard.aged_from_prior_turn(board_card);
+    static aged_from_prior_turn(_ck: CardStack): CardStack {
+        const _bc = _ck._bc;
+        const _nbc = _bc.map((_bcd) => {
+            return BoardCard.aged_from_prior_turn(_bcd);
         });
-        return new CardStack(new_board_cards, card_stack.loc);
+        return new CardStack(_nbc, _ck.loc);
     }
 
     static maybe_merge(
@@ -633,73 +598,68 @@ class CardStack {
         loc: BoardLocation,
     ): CardStack | undefined {
         if (s1.equals(s2)) {
-            // This is mostly to prevent us from literally trying
-            // to merge our own stack on top of itself. But there's
-            // also never a reason to merge two identical piles.
-            // Sets don't allow duplicates, and we don't have room
-            // in the UI for 26-card-long runs.
             return undefined;
         }
 
-        const new_stack = new CardStack(
-            [...s1.board_cards, ...s2.board_cards],
+        const _ns = new CardStack(
+            [...s1._bc, ...s2._bc],
             loc,
         );
-        if (new_stack.problematic()) {
+        if (_ns.problematic()) {
             return undefined;
         }
-        return new_stack;
+        return _ns;
     }
 
-    static pull_from_deck(
+    static _pfd(
         shorthand: string,
-        origin_deck: OriginDeck,
+        _od: OriginDeck,
         loc: BoardLocation,
     ): CardStack {
-        const card_labels = shorthand.split(",");
-        const board_cards = card_labels.map((label) =>
-            BoardCard.pull_from_deck(label, origin_deck),
+        const _cl = shorthand.split(",");
+        const _bc = _cl.map((label) =>
+            BoardCard._pfd(label, _od),
         );
-        return new CardStack(board_cards, loc);
+        return new CardStack(_bc, loc);
     }
 
-    static from_hand_card(hand_card: HandCard, loc: BoardLocation): CardStack {
-        const board_card = BoardCard.from_hand_card(hand_card);
+    static _fhc(_hc: HandCard, loc: BoardLocation): CardStack {
+        const _bcd = BoardCard._fhc(_hc);
 
-        return new CardStack([board_card], loc);
+        return new CardStack([_bcd], loc);
     }
 }
 
 let CurrentBoard: Board;
 
 class Board {
-    card_stacks: CardStack[];
+    _csk: CardStack[];
 
-    constructor(card_stacks: CardStack[]) {
-        this.card_stacks = card_stacks;
+    constructor(_csk: CardStack[]) {
+        this._csk = _csk;
     }
 
     clone(): Board {
         return new Board(
-            this.card_stacks.map((card_stack) => card_stack.clone()),
+            this._csk.map((_ck) => _ck.clone()),
         );
     }
 
     str(): string {
-        const card_stacks = this.card_stacks;
+        const _csk = this._csk;
 
-        if (card_stacks.length === 0) {
+        if (_csk.length === 0) {
             return "(empty)";
         }
 
-        return card_stacks.map((card_stack) => card_stack.str()).join(" | ");
+        return _csk.map((_ck) => _ck.str()).join(" | ");
     }
 
-    process_event(board_event: BoardEvent): void {
-        const { stacks_to_remove, stacks_to_add } = board_event;
+    process_event(_be: BoardEvent): void {
+        const { _str, _sta } = _be;
 
         function need_to_remove(stack: CardStack) {
-            for (const remove_stack of stacks_to_remove) {
+            for (const remove_stack of _str) {
                 if (stack.equals(remove_stack)) {
                     return true;
                 }
@@ -707,30 +667,30 @@ class Board {
             return false;
         }
 
-        const new_stacks = [];
+        const _nss = [];
 
-        for (const card_stack of this.card_stacks) {
-            if (!need_to_remove(card_stack)) {
-                new_stacks.push(card_stack);
+        for (const _ck of this._csk) {
+            if (!need_to_remove(_ck)) {
+                _nss.push(_ck);
             }
         }
 
-        for (const stack of stacks_to_add) {
-            new_stacks.push(stack);
+        for (const stack of _sta) {
+            _nss.push(stack);
         }
 
-        this.card_stacks = new_stacks;
+        this._csk = _nss;
     }
 
     score(): number {
-        return Score.for_stacks(this.card_stacks);
+        return Score.for_stacks(this._csk);
     }
 
     is_clean(): boolean {
-        const card_stacks = this.card_stacks;
+        const _csk = this._csk;
 
-        for (const card_stack of card_stacks) {
-            if (card_stack.incomplete() || card_stack.problematic()) {
+        for (const _ck of _csk) {
+            if (_ck.incomplete() || _ck.problematic()) {
                 return false;
             }
         }
@@ -738,26 +698,16 @@ class Board {
         return true;
     }
 
-    // This is called after the player's turn ends.
     age_cards(): void {
-        this.card_stacks = this.card_stacks.map((card_stack) => {
-            return CardStack.aged_from_prior_turn(card_stack);
+        this._csk = this._csk.map((_ck) => {
+            return CardStack.aged_from_prior_turn(_ck);
         });
     }
 }
 
-/***********************************************
-
-PLAYER, DECK, ETC. vvvv
-
-***********************************************/
-
 let TheDeck: Deck;
 
 class Deck {
-    // The "top" of the deck is the last index, so
-    // we can do the equivalent of pop, not that it
-    // remotely matters at our scale.
     cards: Card[];
 
     constructor(cards: Card[]) {
@@ -776,19 +726,19 @@ class Deck {
         return this.cards.length;
     }
 
-    take_from_top(cnt: number): Card[] {
+    _tft(cnt: number): Card[] {
         const cards = this.cards;
         const offset = cards.length - cnt;
         const top_cards = cards.splice(offset, cnt);
         return top_cards;
     }
 
-    pull_card_from_deck(card: Card): void {
-        remove_card_from_array(this.cards, card);
+    _pcfd(card: Card): void {
+        _q5(this.cards, card);
     }
 }
 
-function remove_card_from_array(cards: Card[], card: Card): void {
+function _q5(cards: Card[], card: Card): void {
     for (let i = 0; i < cards.length; ++i) {
         if (cards[i].equals(card)) {
             cards.splice(i, 1);
@@ -800,28 +750,28 @@ function remove_card_from_array(cards: Card[], card: Card): void {
 }
 
 class Hand {
-    hand_cards: HandCard[];
+    _hcs: HandCard[];
 
     constructor() {
-        this.hand_cards = [];
+        this._hcs = [];
     }
 
     is_empty() {
-        return this.hand_cards.length === 0;
+        return this._hcs.length === 0;
     }
 
     add_cards(cards: Card[], state: HandCardState): void {
         for (const card of cards) {
-            this.hand_cards.push(new HandCard(card, state));
+            this._hcs.push(new HandCard(card, state));
         }
     }
 
-    remove_card_from_hand(hand_card: HandCard): void {
-        const hand_cards = this.hand_cards;
+    _rcfh(_hc: HandCard): void {
+        const _hcs = this._hcs;
 
-        for (let i = 0; i < hand_cards.length; ++i) {
-            if (hand_cards[i].card.equals(hand_card.card)) {
-                hand_cards.splice(i, 1);
+        for (let i = 0; i < _hcs.length; ++i) {
+            if (_hcs[i].card.equals(_hc.card)) {
+                _hcs.splice(i, 1);
                 return;
             }
         }
@@ -829,86 +779,82 @@ class Hand {
         throw new Error("Card to be removed is not present in the array!");
     }
 
-    // This is called after the player's turn ends.
     reset_state(): void {
-        for (const hand_card of this.hand_cards) {
-            hand_card.state = HandCardState.NORMAL;
+        for (const _hc of this._hcs) {
+            _hc.state = HandCardState.NORMAL;
         }
     }
 
     size(): number {
-        return this.hand_cards.length;
+        return this._hcs.length;
     }
 }
 
 class PlayerTurn {
-    starting_board_score: number;
-    cards_played_during_turn: number;
-    empty_hand_bonus: number;
-    victory_bonus: number;
+    _sbs: number;
+    _cpdt: number;
+    _ehb: number;
+    _vb: number;
 
     constructor() {
-        this.starting_board_score = CurrentBoard.score();
-        this.cards_played_during_turn = 0;
-        this.empty_hand_bonus = 0;
-        this.victory_bonus = 0;
+        this._sbs = CurrentBoard.score();
+        this._cpdt = 0;
+        this._ehb = 0;
+        this._vb = 0;
     }
 
     get_score(): number {
-        const board_score = CurrentBoard.score() - this.starting_board_score;
-        const cards_score = Score.for_cards_played(
-            this.cards_played_during_turn,
+        const _bs = CurrentBoard.score() - this._sbs;
+        const _cs = Score._fcp2(
+            this._cpdt,
         );
 
         return (
-            board_score +
-            cards_score +
-            this.victory_bonus +
-            this.empty_hand_bonus
+            _bs +
+            _cs +
+            this._vb +
+            this._ehb
         );
     }
 
-    roll_back_num_cards_played(num_cards_played: number): void {
-        this.cards_played_during_turn = num_cards_played;
+    _rb(_ncp: number): void {
+        this._cpdt = _ncp;
     }
 
-    get_num_cards_played(): number {
-        return this.cards_played_during_turn;
+    _gncp(): number {
+        return this._cpdt;
     }
 
     emptied_hand(): boolean {
-        return this.empty_hand_bonus > 0;
+        return this._ehb > 0;
     }
 
-    got_victory_bonus(): boolean {
-        return this.victory_bonus > 0;
+    _gvb(): boolean {
+        return this._vb > 0;
     }
 
-    update_score_after_move() {
-        // We get called once and only once each time
-        // a card is released to the board.
-        this.cards_played_during_turn += 1;
+    _usam() {
+        this._cpdt += 1;
     }
 
-    update_score_for_empty_hand() {
-        this.empty_hand_bonus = 1000;
+    _useh() {
+        this._ehb = 1000;
 
-        if (TheGame.declares_me_victor()) {
-            this.victory_bonus = 500;
+        if (TheGame._dmv()) {
+            this._vb = 500;
         }
     }
 
-    turn_result(): CompleteTurnResult {
-        if (this.get_num_cards_played() === 0) {
+    _tr(): CompleteTurnResult {
+        if (this._gncp() === 0) {
             return CompleteTurnResult.SUCCESS_BUT_NEEDS_CARDS;
         } else if (this.emptied_hand()) {
-            if (this.got_victory_bonus()) {
+            if (this._gvb()) {
                 return CompleteTurnResult.SUCCESS_AS_VICTOR;
             } else {
                 return CompleteTurnResult.SUCCESS_WITH_HAND_EMPTIED;
             }
         } else {
-            // vanilla success...we played some cards
             return CompleteTurnResult.SUCCESS;
         }
     }
@@ -921,119 +867,107 @@ class Player {
     active: boolean;
     show: boolean;
     hand: Hand;
-    num_drawn: number;
-    total_score: number;
-    total_score_when_turn_started: number;
-    player_turn?: PlayerTurn;
+    _nd: number;
+    _ts: number;
+    _tswts: number;
+    _pt?: PlayerTurn;
 
     constructor(name: string) {
         this.name = name;
         this.active = false;
         this.show = false;
-        this.num_drawn = 0;
+        this._nd = 0;
         this.hand = new Hand();
-        this.total_score = 0;
-        this.total_score_when_turn_started = 0;
+        this._ts = 0;
+        this._tswts = 0;
     }
 
-    get_turn_score(): number {
-        assert(this.player_turn !== undefined);
-        return this.player_turn.get_score();
+    _gtsc(): number {
+        assert(this._pt !== undefined);
+        return this._pt.get_score();
     }
 
     get_updated_score(): number {
-        if (CurrentBoard.is_clean() && this.player_turn && this.active) {
-            this.total_score =
-                this.total_score_when_turn_started + this.get_turn_score();
+        if (CurrentBoard.is_clean() && this._pt && this.active) {
+            this._ts =
+                this._tswts + this._gtsc();
         }
-        return this.total_score;
+        return this._ts;
     }
 
     start_turn(): void {
-        this.total_score_when_turn_started = this.total_score;
+        this._tswts = this._ts;
         this.show = true;
         this.active = true;
-        this.num_drawn = 0; // only used after end_turn
-        this.player_turn = new PlayerTurn();
+        this._nd = 0; // only used after end_turn
+        this._pt = new PlayerTurn();
     }
 
     end_turn(): CompleteTurnResult {
-        // This sets all the freshly-drawn cards to normal.
         this.hand.reset_state();
 
-        assert(this.player_turn !== undefined);
-        const turn_result = this.player_turn.turn_result();
+        assert(this._pt !== undefined);
+        const _tr = this._pt._tr();
 
-        // Draw cards (if necessary) for our next turn.
-        switch (turn_result) {
+        switch (_tr) {
             case CompleteTurnResult.SUCCESS_BUT_NEEDS_CARDS:
-                // Draw cards since the user's current cards don't
-                // seem to play to the board. (By the way, this often
-                // happens in a two-player game because the
-                // **opponent** didn't add any cards to the board.)
-                this.take_cards_from_deck(3);
+                this._tcfd(3);
                 break;
 
             case CompleteTurnResult.SUCCESS_AS_VICTOR:
             case CompleteTurnResult.SUCCESS_WITH_HAND_EMPTIED:
-                // Draw 5 new cards from deck to continue playing.
-                ActivePlayer.take_cards_from_deck(5);
+                ActivePlayer._tcfd(5);
                 break;
         }
 
-        // Make sure that the total score is current.
         this.get_updated_score();
 
         this.active = false;
 
-        return turn_result;
+        return _tr;
     }
 
     stop_showing() {
         this.show = false;
     }
 
-    release_card(hand_card: HandCard) {
-        // We get called once and only once each time
-        // a card is released to the board.
-        this.hand.remove_card_from_hand(hand_card);
+    release_card(_hc: HandCard) {
+        this.hand._rcfh(_hc);
 
-        // they get a bonus for playing a card
-        assert(this.player_turn !== undefined);
-        this.player_turn.update_score_after_move();
+        assert(this._pt !== undefined);
+        this._pt._usam();
 
-        // When we empty our hand, we get additional bonuses.
         if (this.hand.is_empty()) {
-            this.player_turn.update_score_for_empty_hand();
+            this._pt._useh();
         }
     }
 
-    take_cards_from_deck(cnt: number): void {
-        const cards = TheDeck.take_from_top(cnt);
-        this.num_drawn = cards.length;
+    _tcfd(cnt: number): void {
+        const cards = TheDeck._tft(cnt);
+        this._nd = cards.length;
         this.hand.add_cards(cards, HandCardState.FRESHLY_DRAWN);
     }
 
-    cards_drawn_for_next_turn(): string {
-        return pluralize(this.num_drawn, "more card");
+    _cdfnt(): string {
+        return pluralize(this._nd, "more card");
     }
 
-    roll_back_num_cards_played(num_cards_played: number): void {
-        assert(this.player_turn !== undefined);
-        this.player_turn.roll_back_num_cards_played(num_cards_played);
+    _rb(_ncp: number): void {
+        assert(this._pt !== undefined);
+        this._pt._rb(_ncp);
     }
 
-    get_num_cards_played(): number {
-        assert(this.player_turn !== undefined);
-        return this.player_turn.get_num_cards_played();
+    _gncp(): number {
+        assert(this._pt !== undefined);
+        return this._pt._gncp();
     }
 }
 
-function initial_board(): Board {
+function _q6(): Board {
     function stack(row: number, sig: string): CardStack {
         const col = (row * 3 + 1) % 5;
         const loc = { top: 20 + row * 60, left: 40 + col * 30 };
-        return CardStack.pull_from_deck(sig, OriginDeck.DECK_ONE, loc);
+        return CardStack._pfd(sig, OriginDeck.DECK_ONE, loc);
     }
 
     const stacks = [
@@ -1049,13 +983,13 @@ function initial_board(): Board {
 }
 
 class ScoreSingleton {
-    stack_type_value(stack_type: CardStackType): number {
-        switch (stack_type) {
-            case CardStackType.PURE_RUN:
+    _stv(_sty: CardStackType): number {
+        switch (_sty) {
+            case CardStackType.X4:
                 return 100;
-            case CardStackType.SET:
+            case CardStackType.X3:
                 return 60;
-            case CardStackType.RED_BLACK_RUN:
+            case CardStackType.X5:
                 return 50;
             default:
                 return 0;
@@ -1063,7 +997,7 @@ class ScoreSingleton {
     }
 
     for_stack(stack: CardStack): number {
-        return (stack.size() - 2) * this.stack_type_value(stack.stack_type);
+        return (stack.size() - 2) * this._stv(stack._sty);
     }
 
     for_stacks(stacks: CardStack[]): number {
@@ -1076,11 +1010,11 @@ class ScoreSingleton {
         return score;
     }
 
-    for_cards_played(num: number) {
+    _fcp2(num: number) {
         if (num === 0) return 0;
-        const actually_played_bonus = 200;
-        const progressive_points_for_played_cards = 100 * num * num;
-        return actually_played_bonus + progressive_points_for_played_cards;
+        const _apb = 200;
+        const _ppfpc = 100 * num * num;
+        return _apb + _ppfpc;
     }
 }
 
@@ -1095,7 +1029,7 @@ class PlayerGroupSingleton {
     constructor(player_names: string[]) {
         this.players = player_names.map((name) => new Player(name));
 
-        this.deal_cards();
+        this._dc();
         this.current_player_index = 0;
         ActivePlayer = this.players[0];
     }
@@ -1104,14 +1038,14 @@ class PlayerGroupSingleton {
         return this.players.map((player) => player.name);
     }
 
-    deal_cards() {
+    _dc() {
         for (const player of this.players) {
-            const cards = TheDeck.take_from_top(15);
+            const cards = TheDeck._tft(15);
             player.hand.add_cards(cards, HandCardState.NORMAL);
         }
     }
 
-    advance_turn(): void {
+    _at(): void {
         ActivePlayer.stop_showing();
         this.current_player_index =
             (this.current_player_index + 1) % this.players.length;
@@ -1124,148 +1058,128 @@ class PlayerGroupSingleton {
 let TheGame: Game;
 
 class Game {
-    // The first snapshot will be initialized after
-    // the first player starts their turn.
-    // We will then update the snapshot at any
-    // point the board is in a clean state.
     snapshot?: {
-        num_cards_played: number;
-        hand_cards: HandCard[];
+        _ncp: number;
+        _hcs: HandCard[];
         board: Board;
-        game_events: GameEvent[];
+        _ges: GameEvent[];
     };
-    has_victor_already: boolean;
+    _hva: boolean;
 
     constructor() {
-        TheDeck = new Deck(build_full_double_deck());
+        TheDeck = new Deck(_q2());
 
-        CurrentBoard = initial_board();
+        CurrentBoard = _q6();
 
         GameEventTracker = new GameEventTrackerSingleton();
 
         PlayerGroup = new PlayerGroupSingleton(["Susan", "Lyn"]);
         ActivePlayer.start_turn();
 
-        this.has_victor_already = false;
+        this._hva = false;
 
-        // This initializes the snapshot for the first turn.
-        this.update_snapshot();
+        this._us();
     }
 
-    declares_me_victor(): boolean {
-        // Players only call us if they empty their hand.
-        // We only return true for the first player.
-        if (this.has_victor_already) {
-            return false; // there can only be one winner
+    _dmv(): boolean {
+        if (this._hva) {
+            return false;
         }
 
-        // We have a winner!
-        this.has_victor_already = true;
+        this._hva = true;
         return true;
     }
 
-    update_snapshot(): void {
+    _us(): void {
         this.snapshot = {
-            num_cards_played: ActivePlayer.get_num_cards_played(),
-            hand_cards: ActivePlayer.hand.hand_cards.map((hand_card) =>
-                hand_card.clone(),
+            _ncp: ActivePlayer._gncp(),
+            _hcs: ActivePlayer.hand._hcs.map((_hc) =>
+                _hc.clone(),
             ),
             board: CurrentBoard.clone(),
-            game_events: [...GameEventTracker.game_events],
+            _ges: [...GameEventTracker._ges],
         };
     }
 
-    // We update the snapshot if the board is in a clean state after making
-    // some move.
-    maybe_update_snapshot() {
+    _mus() {
         if (CurrentBoard.is_clean()) {
-            this.update_snapshot();
+            this._us();
         }
     }
 
-    rollback_moves_to_last_clean_state(): void {
+    _rmlcs(): void {
         const snapshot = this.snapshot;
         assert(snapshot !== undefined);
-        ActivePlayer.roll_back_num_cards_played(snapshot.num_cards_played);
-        ActivePlayer.hand.hand_cards = snapshot.hand_cards;
+        ActivePlayer._rb(snapshot._ncp);
+        ActivePlayer.hand._hcs = snapshot._hcs;
         CurrentBoard = snapshot.board;
-        GameEventTracker.game_events = snapshot.game_events;
+        GameEventTracker._ges = snapshot._ges;
 
-        // Even though we are now on the SAME snapshot (by definition),
-        // we still need to re-clone it, so that subsequent moves
-        // don't corrupt it.
-        this.update_snapshot();
+        this._us();
     }
 
-    advance_turn_to_next_player(): void {
+    _atnp(): void {
         GameEventTracker.push_event(new GameEvent(GameEventType.ADVANCE_TURN));
         CurrentBoard.age_cards();
-        PlayerGroup.advance_turn();
+        PlayerGroup._at();
     }
 
-    maybe_complete_turn(): CompleteTurnResult {
+    _mct(): CompleteTurnResult {
         GameEventTracker.push_event(
             new GameEvent(GameEventType.MAYBE_COMPLETE_TURN),
         );
 
-        // We return failure so that Angry Cat can complain
-        // about the dirty board.
         if (!CurrentBoard.is_clean()) return CompleteTurnResult.FAILURE;
 
-        // Let the player decide all the other conditions.
-        const turn_result = ActivePlayer.end_turn();
-        return turn_result;
+        const _tr = ActivePlayer.end_turn();
+        return _tr;
     }
 
-    process_player_action(player_action: PlayerAction): void {
-        const game_event = new GameEvent(
+    _ppa(_pa: PlayerAction): void {
+        const _ge = new GameEvent(
             GameEventType.PLAYER_ACTION,
-            player_action,
+            _pa,
         );
-        GameEventTracker.push_event(game_event);
+        GameEventTracker.push_event(_ge);
 
-        CurrentBoard.process_event(player_action.board_event);
+        CurrentBoard.process_event(_pa._be);
 
-        for (const hand_card of player_action.hand_cards_to_release) {
-            ActivePlayer.release_card(hand_card);
+        for (const _hc of _pa._hctr) {
+            ActivePlayer.release_card(_hc);
         }
 
-        this.maybe_update_snapshot();
+        this._mus();
     }
 }
 
 class PlayerAction {
-    // This is just a glorified struct! Callers are allowed
-    // to directly reference anything they want, but they should
-    // never mutate anything.
-
-    board_event: BoardEvent;
-    hand_cards_to_release: HandCard[];
+    _be: BoardEvent;
+    _hctr: HandCard[];
 
     constructor(info: {
-        board_event: BoardEvent;
-        hand_cards_to_release: HandCard[];
+        _be: BoardEvent;
+        _hctr: HandCard[];
     }) {
-        this.board_event = info.board_event;
-        this.hand_cards_to_release = info.hand_cards_to_release;
+        this._be = info._be;
+        this._hctr = info._hctr;
     }
 
-    static board_action(board_event: BoardEvent): PlayerAction {
+    static _ba(_be: BoardEvent): PlayerAction {
         return new PlayerAction({
-            board_event,
-            hand_cards_to_release: [],
+            _be,
+            _hctr: [],
         });
     }
 
-    static hand_card_action(info: {
-        board_event: BoardEvent;
-        hand_cards_to_release: HandCard[];
+    static _hca(info: {
+        _be: BoardEvent;
+        _hctr: HandCard[];
     }) {
-        const { board_event, hand_cards_to_release } = info;
+        const { _be, _hctr } = info;
 
         return new PlayerAction({
-            board_event,
-            hand_cards_to_release,
+            _be,
+            _hctr,
         });
     }
 }
@@ -1274,20 +1188,20 @@ let GameEventTracker: GameEventTrackerSingleton;
 
 class GameEventTrackerSingleton {
     replay_in_progress: boolean;
-    game_events: GameEvent[];
+    _ges: GameEvent[];
     orig_deck: Deck;
     orig_board: Board;
 
     constructor() {
         this.replay_in_progress = false;
-        this.game_events = [];
+        this._ges = [];
         this.orig_deck = TheDeck.clone();
         this.orig_board = CurrentBoard.clone();
     }
 
-    push_event(game_event: GameEvent) {
+    push_event(_ge: GameEvent) {
         if (!this.replay_in_progress) {
-            this.game_events.push(game_event);
+            this._ges.push(_ge);
         }
     }
 
@@ -1303,7 +1217,7 @@ class GameEventTrackerSingleton {
 
         const interval = 100;
 
-        const game_events = this.game_events;
+        const _ges = this._ges;
 
         this.replay_in_progress = true;
 
@@ -1319,26 +1233,26 @@ class GameEventTrackerSingleton {
         let i = 0;
 
         function step() {
-            if (i >= game_events.length) {
+            if (i >= _ges.length) {
                 self.replay_in_progress = false;
                 show();
                 StatusBar.celebrate("REPLAY FINISHED! You may resume playing.");
                 return;
             }
 
-            const game_event = game_events[i];
+            const _ge = _ges[i];
 
-            switch (game_event.type) {
+            switch (_ge.type) {
                 case GameEventType.PLAYER_ACTION:
-                    TheGame.process_player_action(game_event.player_action!);
+                    TheGame._ppa(_ge._pa!);
                     break;
 
                 case GameEventType.MAYBE_COMPLETE_TURN:
-                    TheGame.maybe_complete_turn();
+                    TheGame._mct();
                     break;
 
                 case GameEventType.ADVANCE_TURN:
-                    TheGame.advance_turn_to_next_player();
+                    TheGame._atnp();
                     break;
             }
             show();
@@ -1352,25 +1266,21 @@ class GameEventTrackerSingleton {
 }
 
 class GameEvent {
-    // This is just a glorified struct! Callers are allowed
-    // to directly reference anything they want, but they should
-    // never mutate anything.
-
     type: GameEventType;
-    player_action?: PlayerAction;
+    _pa?: PlayerAction;
 
-    constructor(type: GameEventType, player_action?: PlayerAction) {
+    constructor(type: GameEventType, _pa?: PlayerAction) {
         this.type = type;
-        this.player_action = player_action;
+        this._pa = _pa;
     }
 }
 
-function has_duplicate_cards(cards: Card[]): boolean {
+function _q0(cards: Card[]): boolean {
     function any_dup_card(card: Card, rest: Card[]): boolean {
         if (rest.length === 0) {
             return false;
         }
-        if (is_pair_of_dups(card, rest[0])) {
+        if (_q7(card, rest[0])) {
             return true;
         }
         return any_dup_card(card, rest.slice(1));
@@ -1382,31 +1292,29 @@ function has_duplicate_cards(cards: Card[]): boolean {
 
     return (
         any_dup_card(cards[0], cards.slice(1)) ||
-        has_duplicate_cards(cards.slice(1))
+        _q0(cards.slice(1))
     );
 }
 
-function follows_consistent_pattern(
+function _q1(
     cards: Card[],
-    stack_type: CardStackType,
+    _sty: CardStackType,
 ): boolean {
     if (cards.length <= 1) {
         return true;
     }
 
-    if (card_pair_stack_type(cards[0], cards[1]) !== stack_type) {
+    if (_q8(cards[0], cards[1]) !== _sty) {
         return false;
     }
 
-    return follows_consistent_pattern(cards.slice(1), stack_type);
+    return _q1(cards.slice(1), _sty);
 }
 
-function shuffle(array: any[]) {
+function _qw(array: any[]) {
     for (let i = array.length - 1; i > 0; i--) {
-        // Pick a random index from 0 to i
         const j = Math.floor(Math.random() * (i + 1));
 
-        // Swap elements at i and j
         [array[i], array[j]] = [array[j], array[i]];
     }
     return array;
@@ -1416,14 +1324,6 @@ function pluralize(count: number, noun: string) {
     const s = count === 1 ? "" : "s";
     return `${count} ${noun}${s}`;
 }
-
-/***********************************************
-
-    TRY TO KEEP MODEL CODE ABOVE ^^^^^
-
-    TRY TO KEEP UI CODE BELOW vvvvv
-
-***********************************************/
 
 function css_color(card_color: CardColor): string {
     return card_color == CardColor.RED ? "red" : "black";
@@ -1451,8 +1351,8 @@ function render_card_char(c: string): HTMLElement {
 
 function render_playing_card(card: Card): HTMLElement {
     const div = document.createElement("div");
-    const v_node = render_card_char(value_str(card.value));
-    const s_node = render_card_char(suit_emoji_str(card.suit));
+    const v_node = render_card_char(_vs(card.value));
+    const s_node = render_card_char(_ses(card.suit));
     div.append(v_node);
     div.append(s_node);
 
@@ -1484,7 +1384,7 @@ function render_wing(): HTMLElement {
     return div;
 }
 
-function render_hand_card_row(card_spans: HTMLElement[]): HTMLElement {
+function _rhcr(card_spans: HTMLElement[]): HTMLElement {
     const div = document.createElement("div");
     div.style.paddingBottom = "10px";
     for (const card_span of card_spans) {
@@ -1493,7 +1393,7 @@ function render_hand_card_row(card_spans: HTMLElement[]): HTMLElement {
     return div;
 }
 
-function render_card_stack(
+function _rck(
     left_wing: HTMLElement,
     card_spans: HTMLElement[],
     right_wing: HTMLElement,
@@ -1523,7 +1423,7 @@ function render_deck_empty(): HTMLElement {
     div.style.maxWidth = "300px";
 
     const p1 = document.createElement("p");
-    p1.innerText = `You have played the entire deck (two decks, actually)!`;
+    p1.innerText = `No more items remaining!`;
     p1.style.fontWeight = "bold";
 
     const p2 = document.createElement("p");
@@ -1629,20 +1529,12 @@ function render_undo_button(): HTMLElement {
 }
 
 function heading_color() {
-    return button_color(); // needs another color haha
+    return button_color();
 }
 
 function button_color() {
-    return "#000080"; // navy blue
+    return "#000080";
 }
-
-/***********************************************
-
-    TRY TO KEEP PURE DRAWING CODE ABOVE ^^^^^
-
-    TRY TO KEEP OTHER UI CODE BELOW vvvvv
-
-***********************************************/
 
 type ClickHandler = (e: MouseEvent) => void;
 
@@ -1655,13 +1547,13 @@ function new_card_color(): string {
 }
 
 class PhysicalHandCard {
-    hand_card: HandCard;
+    _hc: HandCard;
     card: Card;
     card_span: HTMLElement;
 
-    constructor(hand_card: HandCard) {
-        this.hand_card = hand_card;
-        this.card = hand_card.card;
+    constructor(_hc: HandCard) {
+        this._hc = _hc;
+        this.card = _hc.card;
         this.card_span = render_playing_card(this.card);
         this.card_span.style.margin = "3px";
         this.card_span.style.cursor = "grab";
@@ -1680,25 +1572,25 @@ class PhysicalHandCard {
     allow_dragging() {
         const self = this;
         const div = this.card_span;
-        const hand_card = this.hand_card;
+        const _hc = this._hc;
 
         DragDropHelper.enable_drag({
             div,
             handle_dragstart(): void {
                 StatusBar.inform("Drag to the board.");
-                PhysicalBoard.display_mergeable_stacks_for_card(hand_card);
+                PhysicalBoard.display_mergeable_stacks_for_card(_hc);
             },
             handle_ordinary_move(): void {
                 const loc = loc_on_board(div);
-                const new_stack = CardStack.from_hand_card(hand_card, loc);
-                const player_action = PlayerAction.hand_card_action({
-                    board_event: {
-                        stacks_to_remove: [],
-                        stacks_to_add: [new_stack],
+                const _ns = CardStack._fhc(_hc, loc);
+                const _pa = PlayerAction._hca({
+                    _be: {
+                        _str: [],
+                        _sta: [_ns],
                     },
-                    hand_cards_to_release: [hand_card],
+                    _hctr: [_hc],
                 });
-                EventManager.place_hand_card_on_board(player_action);
+                EventManager._phob(_pa);
             },
         });
     }
@@ -1706,7 +1598,7 @@ class PhysicalHandCard {
     update_state_styles(): void {
         const span = this.card_span;
 
-        if (this.hand_card.state === HandCardState.FRESHLY_DRAWN) {
+        if (this._hc.state === HandCardState.FRESHLY_DRAWN) {
             span.style.backgroundColor = new_card_color();
         } else {
             span.style.backgroundColor = "white";
@@ -1715,32 +1607,32 @@ class PhysicalHandCard {
 }
 
 class PhysicalBoardCard {
-    board_card: BoardCard;
+    _bcd: BoardCard;
     card_span: HTMLElement;
 
-    constructor(card_stack: CardStack, card_index: number) {
-        const board_card = card_stack.board_cards[card_index];
-        const card_span = render_playing_card(board_card.card);
+    constructor(_ck: CardStack, card_index: number) {
+        const _bcd = _ck._bc[card_index];
+        const card_span = render_playing_card(_bcd.card);
 
-        this.board_card = board_card;
+        this._bcd = _bcd;
         this.card_span = card_span;
         this.update_state_styles();
 
         DragDropHelper.accept_click({
             div: card_span,
             on_click() {
-                if (card_stack.size() === 1) {
+                if (_ck.size() === 1) {
                     StatusBar.scold(
                         "Clicking here does nothing. Maybe you want to drag it instead?",
                     );
                     return;
                 }
-                const stacks_to_add = card_stack.split(card_index);
-                const player_action = PlayerAction.board_action({
-                    stacks_to_remove: [card_stack],
-                    stacks_to_add,
+                const _sta = _ck.split(card_index);
+                const _pa = PlayerAction._ba({
+                    _str: [_ck],
+                    _sta,
                 });
-                EventManager.split_stack(player_action);
+                EventManager.split_stack(_pa);
             },
         });
     }
@@ -1751,7 +1643,7 @@ class PhysicalBoardCard {
 
     update_state_styles(): void {
         const span = this.card_span;
-        const state = this.board_card.state;
+        const state = this._bcd.state;
 
         if (state === BoardCardState.FRESHLY_PLAYED) {
             span.style.backgroundColor = new_card_color();
@@ -1778,9 +1670,9 @@ class PhysicalCardStack {
 
         const card_spans = [];
 
-        for (let i = 0; i < stack.board_cards.length; ++i) {
-            const physical_board_card = new PhysicalBoardCard(stack, i);
-            const card_span = physical_board_card.dom();
+        for (let i = 0; i < stack._bc.length; ++i) {
+            const _pbcd = new PhysicalBoardCard(stack, i);
+            const card_span = _pbcd.dom();
             if (i !== 0) {
                 card_span.style.marginLeft = "2px";
             }
@@ -1790,7 +1682,7 @@ class PhysicalCardStack {
         const left_wing = render_wing();
         const right_wing = render_wing();
 
-        const div = render_card_stack(left_wing, card_spans, right_wing);
+        const div = _rck(left_wing, card_spans, right_wing);
         div.style.top = pixels(stack.loc.top);
         div.style.left = pixels(stack.loc.left);
         div.style.position = "absolute";
@@ -1821,77 +1713,77 @@ class PhysicalCardStack {
         wing_div.style.backgroundColor = "cyan";
     }
 
-    maybe_prep_left_hand_card_merge(hand_card: HandCard): void {
+    _mplhm(_hc: HandCard): void {
         const loc = { top: -1, left: -1 };
-        const other_stack = CardStack.from_hand_card(hand_card, loc);
-        const new_stack = this.stack.left_merge(other_stack);
+        const _os = CardStack._fhc(_hc, loc);
+        const _ns = this.stack.left_merge(_os);
 
-        if (new_stack === undefined) {
+        if (_ns === undefined) {
             return;
         }
 
-        const player_action = PlayerAction.hand_card_action({
-            board_event: {
-                stacks_to_remove: [this.stack],
-                stacks_to_add: [new_stack],
+        const _pa = PlayerAction._hca({
+            _be: {
+                _str: [this.stack],
+                _sta: [_ns],
             },
-            hand_cards_to_release: [hand_card],
+            _hctr: [_hc],
         });
 
-        this.prep_left_merge(player_action);
+        this.prep_left_merge(_pa);
     }
 
-    maybe_prep_right_hand_card_merge(hand_card: HandCard): void {
+    _mprhm(_hc: HandCard): void {
         const loc = { top: -1, left: -1 };
-        const other_stack = CardStack.from_hand_card(hand_card, loc);
-        const new_stack = this.stack.right_merge(other_stack);
+        const _os = CardStack._fhc(_hc, loc);
+        const _ns = this.stack.right_merge(_os);
 
-        if (new_stack === undefined) {
+        if (_ns === undefined) {
             return;
         }
 
-        const player_action = PlayerAction.hand_card_action({
-            board_event: {
-                stacks_to_remove: [this.stack],
-                stacks_to_add: [new_stack],
+        const _pa = PlayerAction._hca({
+            _be: {
+                _str: [this.stack],
+                _sta: [_ns],
             },
-            hand_cards_to_release: [hand_card],
+            _hctr: [_hc],
         });
 
-        this.prep_right_merge(player_action);
+        this.prep_right_merge(_pa);
     }
 
-    maybe_prep_left_stack_merge(other_stack: CardStack): void {
-        const new_stack = this.stack.left_merge(other_stack);
+    maybe_prep_left_stack_merge(_os: CardStack): void {
+        const _ns = this.stack.left_merge(_os);
 
-        if (new_stack === undefined) {
+        if (_ns === undefined) {
             return;
         }
 
-        const player_action = PlayerAction.board_action({
-            stacks_to_remove: [this.stack, other_stack],
-            stacks_to_add: [new_stack],
+        const _pa = PlayerAction._ba({
+            _str: [this.stack, _os],
+            _sta: [_ns],
         });
 
-        this.prep_left_merge(player_action);
+        this.prep_left_merge(_pa);
     }
 
-    maybe_prep_right_stack_merge(other_stack: CardStack): void {
-        const new_stack = this.stack.right_merge(other_stack);
+    maybe_prep_right_stack_merge(_os: CardStack): void {
+        const _ns = this.stack.right_merge(_os);
 
-        if (new_stack === undefined) {
+        if (_ns === undefined) {
             return;
         }
 
-        const player_action = PlayerAction.board_action({
-            stacks_to_remove: [this.stack, other_stack],
-            stacks_to_add: [new_stack],
+        const _pa = PlayerAction._ba({
+            _str: [this.stack, _os],
+            _sta: [_ns],
         });
 
-        this.prep_right_merge(player_action);
+        this.prep_right_merge(_pa);
     }
 
-    prep_left_merge(player_action: PlayerAction): void {
+    prep_left_merge(_pa: PlayerAction): void {
         const self = this;
         const wing_div = this.left_wing;
 
@@ -1907,12 +1799,12 @@ class PhysicalCardStack {
                 self.style_as_mergeable(wing_div);
             },
             on_drop() {
-                EventManager.process_merge(player_action);
+                EventManager.process_merge(_pa);
             },
         });
     }
 
-    prep_right_merge(player_action: PlayerAction): void {
+    prep_right_merge(_pa: PlayerAction): void {
         const self = this;
         const wing_div = this.right_wing;
 
@@ -1927,14 +1819,14 @@ class PhysicalCardStack {
                 self.style_as_mergeable(wing_div);
             },
             on_drop() {
-                EventManager.process_merge(player_action);
+                EventManager.process_merge(_pa);
             },
         });
     }
 
     allow_dragging() {
         const div = this.div;
-        const card_stack = this.stack;
+        const _ck = this.stack;
 
         DragDropHelper.enable_drag({
             div,
@@ -1942,7 +1834,7 @@ class PhysicalCardStack {
                 StatusBar.inform(
                     "Drag to the edge of a stack or any empty space.",
                 );
-                PhysicalBoard.display_mergeable_stacks_for(card_stack);
+                PhysicalBoard.display_mergeable_stacks_for(_ck);
             },
             handle_ordinary_move() {
                 // We now make a very similar model stack with
@@ -1951,12 +1843,12 @@ class PhysicalCardStack {
                     left: parseFloat(div.style.left),
                     top: parseFloat(div.style.top),
                 };
-                const new_stack = new CardStack(card_stack.board_cards, loc);
-                const player_action = PlayerAction.board_action({
-                    stacks_to_remove: [card_stack],
-                    stacks_to_add: [new_stack],
+                const _ns = new CardStack(_ck._bc, loc);
+                const _pa = PlayerAction._ba({
+                    _str: [_ck],
+                    _sta: [_ns],
                 });
-                EventManager.move_stack(player_action);
+                EventManager.move_stack(_pa);
             },
         });
     }
@@ -1966,33 +1858,33 @@ let PhysicalBoard: PhysicalBoardSingleton;
 
 class PhysicalBoardSingleton {
     div: HTMLElement;
-    physical_card_stacks: PhysicalCardStack[];
+    _pcsk: PhysicalCardStack[];
 
     constructor() {
         this.div = render_board();
 
-        this.physical_card_stacks = CurrentBoard.card_stacks.map(
-            (card_stack) => {
-                return new PhysicalCardStack(card_stack);
+        this._pcsk = CurrentBoard._csk.map(
+            (_ck) => {
+                return new PhysicalCardStack(_ck);
             },
         );
 
-        for (const physical_card_stack of this.physical_card_stacks) {
-            this.div.append(physical_card_stack.dom());
+        for (const _pck of this._pcsk) {
+            this.div.append(_pck.dom());
         }
     }
 
-    display_mergeable_stacks_for(card_stack: CardStack): void {
-        for (const physical_card_stack of this.physical_card_stacks) {
-            physical_card_stack.maybe_prep_left_stack_merge(card_stack);
-            physical_card_stack.maybe_prep_right_stack_merge(card_stack);
+    display_mergeable_stacks_for(_ck: CardStack): void {
+        for (const _pck of this._pcsk) {
+            _pck.maybe_prep_left_stack_merge(_ck);
+            _pck.maybe_prep_right_stack_merge(_ck);
         }
     }
 
-    display_mergeable_stacks_for_card(hand_card: HandCard): void {
-        for (const physical_card_stack of this.physical_card_stacks) {
-            physical_card_stack.maybe_prep_left_hand_card_merge(hand_card);
-            physical_card_stack.maybe_prep_right_hand_card_merge(hand_card);
+    display_mergeable_stacks_for_card(_hc: HandCard): void {
+        for (const _pck of this._pcsk) {
+            _pck._mplhm(_hc);
+            _pck._mprhm(_hc);
         }
     }
 
@@ -2001,23 +1893,16 @@ class PhysicalBoardSingleton {
     }
 }
 
-function row_of_cards_in_hand(hand_cards: HandCard[]): HTMLElement {
-    /*
-        This can be a pure function, because even though
-        users can mutate our row (by clicking a card to put it
-        out to the board), we don't ever have to re-draw
-        ourself.  We just let PhysicalHand re-populate the
-        entire hand, since the hand is usually super small.
-    */
+function row_of_cards_in_hand(_hcs: HandCard[]): HTMLElement {
     const card_spans = [];
 
-    for (const hand_card of hand_cards) {
-        const physical_hand_card = new PhysicalHandCard(hand_card);
-        const span = physical_hand_card.dom();
+    for (const _hc of _hcs) {
+        const _phc = new PhysicalHandCard(_hc);
+        const span = _phc.dom();
         card_spans.push(span);
     }
 
-    return render_hand_card_row(card_spans);
+    return _rhcr(card_spans);
 }
 
 class PhysicalHand {
@@ -2030,7 +1915,6 @@ class PhysicalHand {
     }
 
     make_div(): HTMLElement {
-        // no real styling yet
         const div = document.createElement("div");
         div.style.marginTop = "10px";
         return div;
@@ -2043,14 +1927,14 @@ class PhysicalHand {
 
     populate(): void {
         const div = this.div;
-        const hand_cards = this.hand.hand_cards;
+        const _hcs = this.hand._hcs;
         div.innerHTML = "";
 
-        for (const suit of all_suits) {
-            const suit_cards = get_sorted_cards_for_suit(suit, hand_cards);
+        for (const suit of _a1) {
+            const _sc = _q4(suit, _hcs);
 
-            if (suit_cards.length > 0) {
-                const row = row_of_cards_in_hand(suit_cards);
+            if (_sc.length > 0) {
+                const row = row_of_cards_in_hand(_sc);
                 div.append(row);
             }
         }
@@ -2122,8 +2006,8 @@ class PhysicalPlayer {
         }
     }
 
-    release_card(hand_card: HandCard) {
-        this.player.release_card(hand_card);
+    release_card(_hc: HandCard) {
+        this.player.release_card(_hc);
         this.physical_hand.populate();
     }
 }
@@ -2227,7 +2111,7 @@ class CompleteTurnButton {
         const button = render_complete_turn_button();
 
         button.addEventListener("click", () => {
-            EventManager.maybe_complete_turn();
+            EventManager._mct();
         });
         this.button = button;
     }
@@ -2272,14 +2156,14 @@ class UndoButton {
 let EventManager: EventManagerSingleton;
 
 class EventManagerSingleton {
-    maybe_complete_turn(): void {
+    _mct(): void {
         const self = this;
 
-        const turn_result = TheGame.maybe_complete_turn();
+        const _tr = TheGame._mct();
 
         PlayerArea.populate();
 
-        switch (turn_result) {
+        switch (_tr) {
             case CompleteTurnResult.FAILURE:
                 SoundEffects.play_purr_sound();
                 Popup.show({
@@ -2294,40 +2178,38 @@ class EventManagerSingleton {
                 return;
 
             case CompleteTurnResult.SUCCESS_BUT_NEEDS_CARDS: {
-                const turn_score = ActivePlayer.get_turn_score();
+                const _tsc = ActivePlayer._gtsc();
                 SoundEffects.play_purr_sound();
-                const cards = ActivePlayer.cards_drawn_for_next_turn();
+                const cards = ActivePlayer._cdfnt();
                 Popup.show({
                     content: `Sorry you couldn't find a move.\
                         \n\
                         \nI'm going back to my nap!\
                         \n\
-                        \nYou scored ${turn_score} points for your turn.\
+                        \nYou scored ${_tsc} points for your turn.\
                         \n\
                         \nWe have dealt you ${cards} for your next turn.`,
                     type: "warning",
                     confirm_button_text: "Ok",
                     admin: Admin.OLIVER,
                     callback() {
-                        self.advance_turn();
+                        self._at();
                     },
                 });
                 break;
             }
 
             case CompleteTurnResult.SUCCESS_AS_VICTOR: {
-                const turn_score = ActivePlayer.get_turn_score();
-                // Only play this for the first time a player gets
-                // rid of all the cards in their hand.
+                const _tsc = ActivePlayer._gtsc();
                 SoundEffects.play_bark_sound();
 
-                const cards = ActivePlayer.cards_drawn_for_next_turn();
+                const cards = ActivePlayer._cdfnt();
                 Popup.show({
                     content: `You are the first person to play all their cards!\
                         \n\
                         \nThat earns you a 1500 point bonus.\
                         \n\
-                        \nYou got ${turn_score} points for this turn.\
+                        \nYou got ${_tsc} points for this turn.\
                         \n\
                         \nWe have dealt your ${cards} for your next turn.\
                         \n\
@@ -2336,20 +2218,20 @@ class EventManagerSingleton {
                     admin: Admin.STEVE,
                     confirm_button_text: "Continue dominating",
                     callback() {
-                        self.advance_turn();
+                        self._at();
                     },
                 });
                 break;
             }
 
             case CompleteTurnResult.SUCCESS_WITH_HAND_EMPTIED: {
-                const turn_score = ActivePlayer.get_turn_score();
-                const cards = ActivePlayer.cards_drawn_for_next_turn();
+                const _tsc = ActivePlayer._gtsc();
+                const cards = ActivePlayer._cdfnt();
 
                 Popup.show({
                     content: `Good job!\
                     \n\
-                    \nYour scored ${turn_score} for this turn!!\
+                    \nYour scored ${_tsc} for this turn!!\
                     \n\
                     \nWe gave you a bonus for emptying your hand.\
                     \n\
@@ -2357,7 +2239,7 @@ class EventManagerSingleton {
                     admin: Admin.STEVE,
                     confirm_button_text: "Back on the road!",
                     callback() {
-                        self.advance_turn();
+                        self._at();
                     },
                     type: "success",
                 });
@@ -2365,27 +2247,27 @@ class EventManagerSingleton {
             }
 
             case CompleteTurnResult.SUCCESS:
-                const turn_score = ActivePlayer.get_turn_score();
+                const _tsc = ActivePlayer._gtsc();
 
                 Popup.show({
                     content: `The board is growing!\
                          \n\
-                         \nYou receive ${turn_score} points for this turn!`,
+                         \nYou receive ${_tsc} points for this turn!`,
                     type: "success",
                     confirm_button_text: "Go to next player",
                     admin: Admin.STEVE,
                     callback() {
-                        self.advance_turn();
+                        self._at();
                     },
                 });
                 break;
         }
     }
 
-    advance_turn() {
-        TheGame.advance_turn_to_next_player();
+    _at() {
+        TheGame._atnp();
 
-        TheGame.update_snapshot();
+        TheGame._us();
 
         DragDropHelper.reset_internal_data_structures();
         PlayerArea.populate();
@@ -2395,38 +2277,35 @@ class EventManagerSingleton {
     }
 
     undo_mistakes(): void {
-        TheGame.rollback_moves_to_last_clean_state();
+        TheGame._rmlcs();
         StatusBar.inform("We restored the game to its last clean state.");
         DragDropHelper.reset_internal_data_structures();
         PlayerArea.populate();
         BoardArea.populate();
     }
 
-    split_stack(player_action: PlayerAction): void {
-        TheGame.process_player_action(player_action);
+    split_stack(_pa: PlayerAction): void {
+        TheGame._ppa(_pa);
         StatusBar.scold(
             "Be careful with splitting! Splits only pay off when you get more cards on the board or make prettier piles.",
         );
     }
 
-    place_hand_card_on_board(player_action: PlayerAction): void {
-        TheGame.process_player_action(player_action);
+    _phob(_pa: PlayerAction): void {
+        TheGame._ppa(_pa);
         StatusBar.inform("On the board!");
     }
 
-    move_stack(player_action: PlayerAction): void {
-        TheGame.process_player_action(player_action);
+    move_stack(_pa: PlayerAction): void {
+        TheGame._ppa(_pa);
         StatusBar.inform("Moved!");
     }
 
-    // This function works for both dragging board stacks
-    // and dragging hand cards to an existing board stack.
+    process_merge(_pa: PlayerAction): void {
+        TheGame._ppa(_pa);
 
-    process_merge(player_action: PlayerAction): void {
-        TheGame.process_player_action(player_action);
-
-        const merged_stack = player_action.board_event.stacks_to_add[0];
-        const size = merged_stack.size();
+        const _ms = _pa._be._sta[0];
+        const size = _ms.size();
 
         if (size >= 3) {
             SoundEffects.play_ding_sound();
@@ -2435,15 +2314,8 @@ class EventManagerSingleton {
             StatusBar.scold("Nice, but where's the third card?");
         }
 
-        // PlayerArea/BoardArea get updated elsewhere
     }
 }
-
-/***********************************************
-
-GENERIC WIDGETS vvvv
-
-***********************************************/
 
 class EditableText {
     div: HTMLElement;
@@ -2565,12 +2437,6 @@ function editable_text(val: string, set_callback: (new_val: string) => void) {
     };
 }
 
-/***********************************************
-
-POPUP SYSTEM vvvv
-
-***********************************************/
-
 type PopupType = "warning" | "success" | "info";
 
 enum Admin {
@@ -2596,7 +2462,6 @@ class DialogShell {
     }
 
     create_popup_element() {
-        // See https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog
         const dialog = document.createElement("dialog");
         const s = dialog.style;
         s.maxWidth = "150vw";
@@ -2628,10 +2493,6 @@ class DialogShell {
     }
 }
 
-// We reuse the same popup structure every time and
-// just repopulate the innards. We instantiate this
-// in gui (so we can even use it in LandingPage if
-// we ever want to).
 let Popup: PopupSingleton;
 
 class PopupSingleton {
@@ -2746,12 +2607,6 @@ class PopupSingleton {
         info.callback();
     }
 }
-
-/***********************************************
-
-DRAG AND DROP vvvv
-
-***********************************************/
 
 function loc_on_board(e1: HTMLElement): BoardLocation {
     const e2 = PhysicalBoard.dom();
@@ -2907,8 +2762,6 @@ class DragDropHelperSingleton {
 
             div.setPointerCapture(e.pointerId);
 
-            // We defer moving the div and calling handle_dragstart
-            // until the pointer moves.
             record_coordinates(e);
         });
 
@@ -2936,7 +2789,6 @@ class DragDropHelperSingleton {
                     active_target = hovered_target;
                     return;
                 } else if (hovered_target === active_target) {
-                    // just ignore repeated hovers
                     return;
                 } else {
                     active_target.on_leave();
@@ -2958,7 +2810,6 @@ class DragDropHelperSingleton {
                 active_target = undefined;
             }
 
-            // Clicks take precedence
             if (active_click_key) {
                 const on_click = self.on_click_callbacks.get(active_click_key);
                 if (on_click !== undefined) {
@@ -2994,17 +2845,11 @@ class DragDropHelperSingleton {
 
             process_pointerup();
 
-            // Order is import here! Clear our maps,
-            // but BEFORE we re-draw the world.
             self.reset_internal_data_structures();
 
-            // Now when we re-draw the world, the clickable
-            // objects will re-register for clicks.
             PlayerArea.populate();
             BoardArea.populate();
 
-            // We kind of don't need this after re-drawing
-            // the world, but I'm paranoid.
             dragging = false;
             drag_started = false;
             active_click_key = undefined;
@@ -3112,7 +2957,7 @@ class MainGamePage {
         title_bar.style.width = "100%";
 
         const title = document.createElement("div");
-        title.innerText = "Welcome to Lyn Rummy! Have fun!";
+        title.innerText = "Welcome! Have fun!";
         title.style.fontSize = "18";
 
         title_bar.append(title);
@@ -3138,17 +2983,7 @@ class MainGamePage {
                     \n    Steve Howell\
                     \n    Apoorva Pendse\
                     \n\
-                    \nThis software is completely free for users. Enjoy!\
-                    \n\
-                    \nThe source code is also completely free.\
-                    \n\
-                    \n    https://github.com/showell/LynRummy/\
-                    \n\
-                    \nIf you enjoy this game, please spread the word. This\
-                    \ngame is also very enjoyable to play in person!\
-                    \n\
-                    \nYou need two decks. Shuffle them, and then deal out hands\
-                    \nof about 15 cards each.",
+                    \nThis software is completely free for users. Enjoy!",
                 type: "info",
                 confirm_button_text: "Got it!",
                 admin: Admin.STEVE,
@@ -3204,7 +3039,6 @@ class MainGamePage {
         const player_area = this.player_area;
         const board_area = this.board_area;
 
-        // simply creating the object starts the game!
         const physical_game = new PhysicalGame({
             player_area: player_area,
             board_area: board_area,
@@ -3224,8 +3058,6 @@ class SoundEffectsSingleton {
     ding: HTMLAudioElement;
 
     constructor() {
-        // It might be overkill to pre-load these, but I can't
-        // see how it hurts either.
         this.ding = document.createElement("audio");
         this.purr = document.createElement("audio");
         this.bark = document.createElement("audio");
@@ -3247,12 +3079,10 @@ class SoundEffectsSingleton {
     }
 }
 
-// SINGLETONS get initialized in gui().
 let SoundEffects: SoundEffectsSingleton;
 
-// This is the entry point for static/index.html
 function gui() {
-    document.title = `${suit_emoji_str(Suit.DIAMOND)} Lyn Rummy ${suit_emoji_str(Suit.HEART)}`;
+    document.title = `${_ses(Suit.DIAMOND)} App ${_ses(Suit.HEART)}`;
     DragDropHelper = new DragDropHelperSingleton();
     Popup = new PopupSingleton();
     SoundEffects = new SoundEffectsSingleton();
